@@ -1,0 +1,120 @@
+[
+ {
+  "test": "idle 30 s (background)",
+  "seconds": 30.0,
+  "detailQueries": 0,
+  "counterQueries": 0,
+  "comSelect": 14
+ },
+ {
+  "test": "single cold read",
+  "seconds": 1.1,
+  "detailQueries": 1,
+  "counterQueries": 1,
+  "comSelect": 5,
+  "comSelectMinusIdle": 4,
+  "video": 1000001,
+  "requests": 1,
+  "statusCodes": {
+   "200": 1
+  },
+  "latencyMs": {
+   "p50": 106.5,
+   "p95": 106.5,
+   "p99": 106.5,
+   "max": 106.5
+  }
+ },
+ {
+  "test": "5000 random non-existent ids",
+  "seconds": 4.8,
+  "detailQueries": 0,
+  "counterQueries": 0,
+  "comSelect": 12,
+  "comSelectMinusIdle": 10,
+  "requests": 5000,
+  "statusCodes": {
+   "404": 5000
+  },
+  "latencyMs": {
+   "p50": 11.9,
+   "p95": 36.8,
+   "p99": 51.2,
+   "max": 75.3
+  }
+ },
+ {
+  "test": "100 concurrent reads, local and Redis entries both gone",
+  "seconds": 1.5,
+  "detailQueries": 1,
+  "counterQueries": 46,
+  "comSelect": 51,
+  "comSelectMinusIdle": 50,
+  "video": 1001824,
+  "requests": 100,
+  "statusCodes": {
+   "200": 100
+  },
+  "latencyMs": {
+   "p50": 279.9,
+   "p95": 429.7,
+   "p99": 457.4,
+   "max": 457.4
+  }
+ },
+ {
+  "test": "100 concurrent reads, only Redis entry deleted",
+  "seconds": 1.1,
+  "detailQueries": 0,
+  "counterQueries": 0,
+  "comSelect": 2,
+  "comSelectMinusIdle": 1,
+  "video": 1001550,
+  "requests": 100,
+  "statusCodes": {
+   "200": 100
+  },
+  "latencyMs": {
+   "p50": 68.5,
+   "p95": 96.5,
+   "p99": 108.3,
+   "max": 108.3
+  }
+ },
+ {
+  "test": "5000 random existing ids (2000 videos, cold start)",
+  "seconds": 20.4,
+  "detailQueries": 1825,
+  "counterQueries": 4377,
+  "comSelect": 8055,
+  "comSelectMinusIdle": 8045,
+  "requests": 5000,
+  "statusCodes": {
+   "200": 5000
+  },
+  "latencyMs": {
+   "p50": 61.5,
+   "p95": 163.7,
+   "p99": 204.8,
+   "max": 267.1
+  }
+ },
+ {
+  "test": "5000 random existing ids again",
+  "seconds": 11.3,
+  "detailQueries": 161,
+  "counterQueries": 4053,
+  "comSelect": 4383,
+  "comSelectMinusIdle": 4378,
+  "requests": 5000,
+  "statusCodes": {
+   "200": 5000
+  },
+  "latencyMs": {
+   "p50": 40.8,
+   "p95": 70.5,
+   "p99": 97.4,
+   "max": 139.5
+  }
+ }
+]

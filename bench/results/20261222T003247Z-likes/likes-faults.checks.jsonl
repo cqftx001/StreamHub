@@ -1,0 +1,14 @@
+{"t": 1797900128, "check": {"redis": 120, "records": 129, "counter": 129, "compensationRows": 0, "setsEqual": false, "setDifference": 99, "lag": 8807}}
+{"t": 1797900135, "check": {"redis": 120, "records": 129, "counter": 129, "compensationRows": 0, "setsEqual": false, "setDifference": 99, "lag": 7307}}
+{"t": 1797900142, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900149, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900156, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900163, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900170, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900177, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900184, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900191, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900198, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900205, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900212, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
+{"t": 1797900219, "check": {"redis": 120, "records": 120, "counter": 120, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}

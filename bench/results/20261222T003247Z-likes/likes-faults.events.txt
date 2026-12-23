@@ -1,0 +1,6 @@
+k6 start 00:39:00
+worker kill -9 00:40:15
+worker up 00:40:23
+kafka stop 00:40:53
+kafka start 00:41:25
+k6 end 00:42:06

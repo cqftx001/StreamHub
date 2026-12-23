@@ -1,0 +1,113 @@
+[
+ {
+  "test": "idle 30 s (background)",
+  "seconds": 30.0,
+  "detailQueries": 0,
+  "comSelect": 13
+ },
+ {
+  "test": "single cold read",
+  "seconds": 1.1,
+  "detailQueries": 1,
+  "comSelect": 4,
+  "comSelectMinusIdle": 4,
+  "video": 1000001,
+  "requests": 1,
+  "statusCodes": {
+   "200": 1
+  },
+  "latencyMs": {
+   "p50": 94.4,
+   "p95": 94.4,
+   "p99": 94.4,
+   "max": 94.4
+  }
+ },
+ {
+  "test": "5000 random non-existent ids",
+  "seconds": 4.7,
+  "detailQueries": 0,
+  "comSelect": 11,
+  "comSelectMinusIdle": 9,
+  "requests": 5000,
+  "statusCodes": {
+   "404": 5000
+  },
+  "latencyMs": {
+   "p50": 13.0,
+   "p95": 29.6,
+   "p99": 40.7,
+   "max": 81.3
+  }
+ },
+ {
+  "test": "100 concurrent reads, local and Redis entries both gone",
+  "seconds": 1.6,
+  "detailQueries": 1,
+  "comSelect": 83,
+  "comSelectMinusIdle": 82,
+  "video": 1001824,
+  "requests": 100,
+  "statusCodes": {
+   "200": 100
+  },
+  "latencyMs": {
+   "p50": 423.6,
+   "p95": 513.1,
+   "p99": 528.6,
+   "max": 528.6
+  }
+ },
+ {
+  "test": "100 concurrent reads, only Redis entry deleted",
+  "seconds": 1.2,
+  "detailQueries": 0,
+  "comSelect": 1,
+  "comSelectMinusIdle": 0,
+  "video": 1001550,
+  "requests": 100,
+  "statusCodes": {
+   "200": 100
+  },
+  "latencyMs": {
+   "p50": 112.4,
+   "p95": 160.9,
+   "p99": 166.1,
+   "max": 166.1
+  }
+ },
+ {
+  "test": "5000 random existing ids (2000 videos, cold start)",
+  "seconds": 17.8,
+  "detailQueries": 1824,
+  "comSelect": 7973,
+  "comSelectMinusIdle": 7965,
+  "requests": 5000,
+  "statusCodes": {
+   "200": 5000
+  },
+  "latencyMs": {
+   "p50": 50.6,
+   "p95": 156.1,
+   "p99": 201.7,
+   "max": 268.6
+  }
+ },
+ {
+  "test": "5000 random existing ids again",
+  "seconds": 11.0,
+  "detailQueries": 161,
+  "comSelect": 4353,
+  "comSelectMinusIdle": 4348,
+  "requests": 5000,
+  "statusCodes": {
+   "200": 5000
+  },
+  "latencyMs": {
+   "p50": 40.3,
+   "p95": 65.6,
+   "p99": 100.2,
+   "max": 129.7
+  }
+ }
+]

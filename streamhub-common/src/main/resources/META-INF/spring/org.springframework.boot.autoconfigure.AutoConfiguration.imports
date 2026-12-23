@@ -1,0 +1,2 @@
+com.streamhub.common.web.CommonWebAutoConfiguration
+com.streamhub.common.messaging.KafkaMessagingAutoConfiguration

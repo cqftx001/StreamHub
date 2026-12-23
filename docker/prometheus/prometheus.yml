@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: streamhub
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+        labels: { service: streamhub-api }
+      - targets: ["host.docker.internal:8081"]
+        labels: { service: streamhub-worker }
+      - targets: ["host.docker.internal:8082"]
+        labels: { service: streamhub-transcoder }

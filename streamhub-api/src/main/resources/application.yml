@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: streamhub-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/streamhub?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: ${MYSQL_USER:streamhub}
+    password: ${MYSQL_PASSWORD:streamhub}
+  flyway:
+    # Each module ships its own scripts under db/migration/<module>/.
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: streamhub-api
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: manual
+  data:
+    redis:
+      # Redis Cluster is the formal design (constraint C6). See docker-compose.yml.
+      cluster:
+        nodes: ${REDIS_CLUSTER_NODES:127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003,127.0.0.1:7004,127.0.0.1:7005,127.0.0.1:7006}
+        max-redirects: 3
+      timeout: 2s
+
+server:
+  port: 8080
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-components: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+streamhub:
+  kafka:
+    # Only the api declares topics (all of KafkaTopics.ALL plus their .DLQ). See KafkaMessagingProperties.
+    declare-topics: true
+    partitions: ${KAFKA_PARTITIONS:6}
+    replicas: ${KAFKA_REPLICAS:1}
+  auth:
+    # Development default only. Production must set STREAMHUB_JWT_SECRET (>= 32 bytes).
+    jwt-secret: ${STREAMHUB_JWT_SECRET:dev-only-streamhub-jwt-secret-change-me-0123456789}
+    issuer: streamhub
+    access-token-ttl: 15m
+    session-ttl: 30d
+    login-limit:
+      max-failures-per-email: 5
+      max-failures-per-ip: 50
+      window: 15m
+    refresh-cookie:
+      name: streamhub_refresh
+      path: /api/v1/auth
+      secure: true
+      same-site: Strict

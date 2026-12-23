@@ -1,0 +1,113 @@
+# Local infrastructure for StreamHub. The Java services run on the host (IDE or mvn spring-boot:run).
+#   docker compose up -d
+name: streamhub
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: streamhub
+      MYSQL_USER: streamhub
+      MYSQL_PASSWORD: streamhub
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports: ["3306:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      retries: 20
+
+  # 3 masters + 3 replicas (constraint C6). AOF everysec bounds the loss window on failover.
+  redis-cluster:
+    image: redis:7.4
+    entrypoint: ["/bin/sh", "/start-cluster.sh"]
+    environment:
+      ANNOUNCE_IP: 127.0.0.1
+    ports: ["7001-7006:7001-7006"]
+    volumes:
+      - ./docker/redis-cluster/start-cluster.sh:/start-cluster.sh:ro
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 7001 cluster info | grep -q cluster_state:ok"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 6
+    ports: ["9092:9092"]
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  # S3-compatible object storage. The official MinIO images are no longer published on Docker Hub,
+  # so we use RustFS, a MinIO-compatible server. The code only talks S3, so this is swappable.
+  object-storage:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: streamhub
+      RUSTFS_SECRET_KEY: streamhub-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["9000:9000", "9001:9001"]
+    volumes:
+      - object-data:/data
+
+  transcoder:
+    profiles: ["transcode"]
+    build: ./streamhub-transcoder
+    # The existing broker advertises localhost:9092. Share only its network namespace.
+    network_mode: "service:kafka"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      object-storage:
+        condition: service_started
+    cpus: 2.0
+    mem_limit: 2g
+    environment:
+      MYSQL_HOST: mysql
+      KAFKA_BOOTSTRAP: localhost:9092
+      STREAMHUB_STORAGE_ENDPOINT: http://object-storage:9000
+      STREAMHUB_STORAGE_BUCKET: ${STREAMHUB_STORAGE_BUCKET:-streamhub}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    security_opt:
+      - no-new-privileges:true
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports: ["3000:3000"]
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on: [prometheus]
+
+volumes:
+  mysql-data:
+  redis-data:
+  kafka-data:
+  object-data:

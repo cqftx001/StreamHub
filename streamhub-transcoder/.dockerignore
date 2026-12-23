@@ -1,0 +1,4 @@
+*
+!target/
+target/*
+!target/streamhub-transcoder-*.jar

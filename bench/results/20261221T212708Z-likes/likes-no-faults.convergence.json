@@ -1,0 +1,1 @@
+{"firstAgreementSeconds": 3, "stableFromSeconds": 3, "final": {"redis": 115, "records": 115, "counter": 115, "compensationRows": 0, "setsEqual": true, "setDifference": 0, "lag": 0}}
