@@ -46,7 +46,7 @@ A modular monolith (one Maven module per domain) plus two separately deployed as
 - Regular creators push new videos into followers' inboxes (Redis ZSET). Creators whose follower count passes a threshold switch to pull mode, and readers merge those creators' outboxes at read time.
 - The switch is one way only. The pull list is written before the mode changes, so no post is lost during the switch.
 - Reads merge the inbox and several outboxes with a composite cursor (`publish time : video id`) for stable paging.
-- **Measured:** one post from a 5,000-follower creator took 5,002 Redis writes in pure push mode and 2 in hybrid mode.
+- **Measured:** one post from a 5,000-follower creator took 5,001 feed writes to Redis in pure push mode (1 outbox + 5,000 inboxes) and 1 in hybrid mode (outbox only).
 
 ### 2. Recommendation feed: parallel recall with degradation
 
@@ -83,10 +83,12 @@ Data set (fixed seed): 10,000 users, one creator with 5,000 followers, 200 regul
 
 | Feature | Experiment | Result |
 |---|---|---|
-| Following feed | One post from the 5,000-follower creator | Redis ZADD: 5,002 (push) vs 2 (hybrid) |
+| Following feed | One post from the 5,000-follower creator | Feed writes to Redis: 5,001 (push) vs 1 (hybrid)¹ |
 | Recommendation | +500 ms latency on one pool, 1 min | p50 43.2 ms with degradation vs 521.3 ms without |
 | Likes | Consumer `kill -9` + 30 s Kafka outage | All stores consistent 16 s after the test ended |
 | Video details | 5,000 missing IDs / 100 concurrent cold reads | 0 / 1 detail queries |
+
+¹ The raw files record 5,002 and 2 because they count every `ZADD` on the cluster. The extra one in each mode is the recommendation feed's new-video pool, which also stores the video.
 
 Known limits found by these tests:
 
