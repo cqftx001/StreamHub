@@ -49,10 +49,26 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      # Buckets, so that latency percentiles can be computed over all instances.
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,250ms,500ms,1s,2s
 
 logging:
   pattern:
     level: "%5p [%X{requestId:-}]"
+  # Set LOGGING_FILE_NAME to also write a log file, one JSON object per line; without it there is no file.
+  # Give every instance a file of its own: sharing one is not detected and can lose lines at rollover.
+  # The service does not start if it cannot write there.
+  # Only what is logged on the thread of an HTTP request has a requestId.
+  structured:
+    format:
+      file: logstash
+  logback:
+    rollingpolicy:
+      total-size-cap: 1GB
 
 streamhub:
   kafka:
