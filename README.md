@@ -57,10 +57,10 @@ A modular monolith (one Maven module per domain) plus two separately deployed as
 
 ### 3. Likes: sharded Redis sets with eventual consistency
 
-- Like relations live in Redis sets sharded by user ID (16 shards per video). A Lua script updates the relation and the counter atomically; hash tags keep each shard's keys in one slot.
+- Like relations live in Redis sets sharded by user ID (16 shards per video). A Lua script changes the relation atomically and reports whether it really changed. There is no separate Redis counter: the like count is the sum of the shard sizes.
 - Kafka persists likes to MySQL asynchronously. The count changes only when the like state really flips, so duplicate messages are harmless.
 - Failed sends go to a retry table, and a scheduled job reconciles Redis with MySQL.
-- **Measured:** after a `kill -9` of the consumer and a 30 s Kafka outage during the test, Redis, the like table and the counter table matched within 16 s after the test ended.
+- **Tested:** with a `kill -9` of the consumer followed by a Kafka outage under load, Redis and MySQL ended with the same like count and the same set of users. See [Experiment 3](#experiment-3-write-behind-consistency-and-fault-recovery).
 
 ### 4. Video details: two-level cache
 
@@ -81,23 +81,67 @@ All numbers come from one 4-vCPU cloud machine, with k6 and all services sharing
 
 Data set (fixed seed): 10,000 users, one creator with 5,000 followers, 200 regular creators, about 20,000 follow relations, 2,001 published videos.
 
-| Feature | Experiment | Result |
-|---|---|---|
-| Following feed | One post from the 5,000-follower creator | Feed writes to Redis: 5,001 (push) vs 1 (hybrid)¹ |
-| Recommendation | +500 ms latency on one pool, 1 min | p50 43.2 ms with degradation vs 521.3 ms without |
-| Likes | Consumer `kill -9` + 30 s Kafka outage | All stores consistent 16 s after the test ended |
-| Video details | 5,000 missing IDs / 100 concurrent cold reads | 0 / 1 detail queries |
+| # | Feature | Experiment | Result |
+|---|---|---|---|
+| 1 | Following feed | One post from the 5,000-follower creator | Feed writes to Redis: 5,001 (push) vs 1 (hybrid)¹ |
+| 2 | Recommendation | +500 ms latency on one pool, 1 min | p50 43.2 ms with degradation vs 521.3 ms without |
+| 3 | Likes | Consumer `kill -9`, then a 30 s Kafka outage | Redis and MySQL converged to the same count and user set ([details](#experiment-3-write-behind-consistency-and-fault-recovery)) |
+| 4 | Video details | 5,000 missing IDs / 100 concurrent cold reads | 0 / 1 detail queries |
 
 ¹ The raw files record 5,002 and 2 because they count every `ZADD` on the cluster. The extra one in each mode is the recommendation feed's new-video pool, which also stores the video.
 
 Known limits found by these tests:
 
-- While Kafka is down, like requests block on the Kafka send (the slowest took 34.9 s).
+- While Kafka is down, like requests block on the Kafka send (see Experiment 3).
 - The detail query is protected against breakdown, but the like-counter query is not: in the cold-read test it ran 46 times.
 - The recommendation feed logs no metric when it degrades, so it can't tell which fallback served a page.
 - Hybrid mode saves writes; for readers who follow a pull-mode creator, read cost is close to pure pull.
 
 Raw results are in [`bench/results/`](bench/results/).
+
+### Experiment 3: write-behind consistency and fault recovery
+
+**Motivation.** Likes are written to Redis first, and Kafka persists the changes to MySQL asynchronously. This keeps MySQL writes out of the request path, but Redis and MySQL can diverge when messages are delivered twice, a send to Kafka fails, or the consumer crashes.
+
+**Consistency strategy**
+
+- **Idempotent consumption:** the persistent counter changes only when the stored like relation actually changes state.
+- **Failure compensation:** an event that could not be sent to Kafka is saved in a MySQL table and resent later.
+- **Scheduled reconciliation:** a fallback job compares Redis with MySQL and repairs what is left.
+
+**Setup.** Both groups ran the same workload, in two rounds:
+
+| | Baseline | Fault injection |
+|---|---|---|
+| Load | 50 virtual users, 3 minutes | same |
+| Data | 200 accounts randomly liking or unliking 1 video | same |
+| Consistency mechanisms | enabled | enabled |
+| Consumer `kill -9` and restart | no | 1 minute into the load |
+| Kafka broker stopped | no | about 40 s after the kill, for about 30 s |
+
+Reconciliation ran every minute and skipped likes changed within the last minute (defaults: every hour, 5 minutes).
+
+**Correctness criteria.** The system counts as converged when all of these hold, and keep holding for a 75-second observation window:
+
+- The Redis like count equals the number of active like relations in MySQL.
+- The MySQL like counter equals that number too.
+- Redis and MySQL contain the same set of users.
+- No compensation records are pending.
+- Kafka consumer lag is zero.
+
+**Results.** Both groups converged in both rounds, and no like request failed.
+
+- After the consumer was killed, MySQL stopped advancing until the backlog was consumed, shortly after the load ended.
+- Between 12 and 20 events could not be sent during the outage. They went to the compensation table and were resent after Kafka came back.
+- All criteria were first met 16–17 s after the load ended, against 3 s in the baseline. This is mostly the time to work through the Kafka backlog. It is an observation from this setup, not a recovery-time guarantee or a performance gain.
+
+**Limitations**
+
+- The mechanisms were tested together, so the experiment does not show what each one contributes. Reconciliation in particular skips recent changes, so it did not produce this convergence.
+- The restarted consumer had not resumed writing when Kafka went down, so the two faults were not recovered from separately.
+- The API process was never killed. A crash between the Redis write and the Kafka send was not covered.
+- The check compares Redis with MySQL, not with an independently computed expected state.
+- While Kafka was down, like requests blocked on the send. The slowest took 34.9 s.
 
 ## Run locally
 
